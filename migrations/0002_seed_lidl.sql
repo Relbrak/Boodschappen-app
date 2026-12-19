@@ -1,0 +1,45 @@
+-- Starter Lidl prices. status = indicative: the crossed-out folder price is UNVERIFIED and never counted as savings.
+-- Source: data/lidl-indicative-prices.json (folderz.nl, retrieved 2026-12-19).
+
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-01', 'Coca-Cola', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p01', 'seed-lidl-01', 'Lidl', 329, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-02', 'Hertog IJs', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p02', 'seed-lidl-02', 'Lidl', 439, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-03', 'Hero Tova dessertsaus', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p03', 'seed-lidl-03', 'Lidl', 259, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-04', 'Medjoul dadels', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p04', 'seed-lidl-04', 'Lidl', 798, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-05', 'Snoep-tomaten', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p05', 'seed-lidl-05', 'Lidl', 275, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-06', 'Christkindl Gluhwein', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p06', 'seed-lidl-06', 'Lidl', 269, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-07', 'J.D. Gross Pure chocolade', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p07', 'seed-lidl-07', 'Lidl', 249, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-08', 'Carpaccio', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p08', 'seed-lidl-08', 'Lidl', 379, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-09', 'Paprikamix', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p09', 'seed-lidl-09', 'Lidl', 165, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-10', 'Optimel Drinkyoghurt', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p10', 'seed-lidl-10', 'Lidl', 199, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-11', 'Croma Bak en braad', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p11', 'seed-lidl-11', 'Lidl', 187, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-12', 'Chef Select Baguettes met kruiden', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p12', 'seed-lidl-12', 'Lidl', 158, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-13', 'Alesto Notenmix ongebrand', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p13', 'seed-lidl-13', 'Lidl', 219, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-14', 'Spruiten', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p14', 'seed-lidl-14', 'Lidl', 189, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-15', 'Pruimen', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p15', 'seed-lidl-15', 'Lidl', 189, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-16', 'Sjalotten', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p16', 'seed-lidl-16', 'Lidl', 109, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-17', 'Ferrero Rocher', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p17', 'seed-lidl-17', 'Lidl', 799, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-18', 'Hero Aardbeien ZERO', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p18', 'seed-lidl-18', 'Lidl', 299, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-19', 'Calve Pindakaas', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p19', 'seed-lidl-19', 'Lidl', 399, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-20', 'Mango', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p20', 'seed-lidl-20', 'Lidl', 179, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO items (id, name, created_at) VALUES ('seed-lidl-21', 'Broccoli', '2026-12-19T00:00:00.000Z');
+INSERT OR IGNORE INTO prices (id, item_id, store, price_cents, status, is_offer, valid_to, observed_on, note, created_at) VALUES ('seed-lidl-p21', 'seed-lidl-21', 'Lidl', 115, 'indicative', 0, NULL, '2026-12-19', 'Doorgestreepte folderprijs, onbevestigd', '2026-12-19T00:00:00.000Z');

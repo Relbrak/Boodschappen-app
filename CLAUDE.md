@@ -103,7 +103,7 @@ Phone-first PWA, built for one-handed use in a shop.
 
 ## Tech suggestions
 
-- Web app / PWA (mobile-first), static front end in `public/`, small API in `functions/` (Cloudflare Pages Functions), storage in Cloudflare D1 (SQLite-based).
+- Web app / PWA (mobile-first), static front end in `public/`, small API in `src/worker.js` (Cloudflare Worker), storage in Cloudflare D1 (SQLite-based).
 - Data source adapters per store behind one interface, so scrapers can be replaced.
 - [Open Food Facts](https://world.openfoodfacts.org) for product data (barcodes, units).
 - Weekly scheduled job for offer import.
@@ -120,7 +120,7 @@ Phone-first PWA, built for one-handed use in a shop.
 
 ## Decisions made (Dec 2026)
 
-- **Hosting:** Cloudflare Pages (free plan), deployed from this private GitHub repo. Static files live in `public/` (build command: none, output directory: `public`). GitHub Pages is NOT used: on a free GitHub account it needs a public repo.
+- **Hosting:** Cloudflare **Workers** with static assets (free plan), connected to this private GitHub repo (Workers Builds, deploy command `npx wrangler deploy`, auto-deploys on push to `main`). Static files live in `public/`, the API in `src/worker.js`. GitHub Pages is NOT used: on a free GitHub account it needs a public repo.
 - **Database:** Cloudflare D1 (free plan: 500 MB per database, 5M rows read and 100k rows written per day, limits enforced). Chosen so lists and prices sync between phone and laptop. Supabase was rejected because free projects pause after 1 week of inactivity.
 - **Login:** simple shared household passcode checked by the API. Cloudflare Access (email PIN) is an option later, but is unverified for `pages.dev` addresses and may need a custom domain.
 - **Use:** phone is the main device (in store), laptop for planning. Keep a local copy on the phone so the list still works with weak signal, and sync when online.
@@ -157,3 +157,12 @@ Phone-first PWA, built for one-handed use in a shop.
 - Does the household use AH Bonus and Lidl Plus?
 - Typical weekly budget and household size (for recipe portions)?
 - Start date for cumulative savings: first list made with the app.
+
+## Architecture as built (step 1)
+
+- `public/calc.js`: all savings/split logic (pure functions, money in integer cents). Tests: `npm test` (`test/calc.test.js`).
+- `public/sync.js`: local copy in localStorage plus a write queue that is replayed when online; polls `/api/version` and pulls `/api/state` only when it changed. Last write wins.
+- `public/app.js`, `style.css`, `sw.js`: Dutch UI (Lijst, Prijzen, Verdeling, Winkel, Besparing), service worker for offline.
+- `src/worker.js`: API + passcode login (secret `PASSCODE`, signed cookie, rate limit, `X-BD` header required on writes).
+- `migrations/`: D1 schema and the 21 indicative Lidl items (never counted as savings).
+- Local dev: `wrangler dev --local` with a `.dev.vars` file holding a test `PASSCODE` (gitignored).

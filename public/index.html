@@ -1,35 +1,20 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f7a4d">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="color-scheme" content="light dark">
   <title>Boodschappen</title>
-  <style>
-    html, body { margin: 0; height: 100%; }
-    body {
-      font-family: -apple-system, system-ui, sans-serif;
-      background: #f6f8f5; color: #14281d;
-      display: flex; align-items: center; justify-content: center;
-      padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
-    }
-    main { max-width: 22rem; text-align: center; }
-    h1 { font-size: 1.8rem; margin: 0 0 .5rem; }
-    p { font-size: 1.1rem; line-height: 1.4; margin: .5rem 0; }
-    .ok { display: inline-block; margin-top: 1rem; padding: .6rem 1.1rem;
-          background: #1f7a4d; color: #fff; border-radius: 999px; font-weight: 600; }
-    small { display: block; margin-top: 1.5rem; opacity: .7; }
-  </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main>
-    <h1>Boodschappen</h1>
-    <p>Testpagina. Als je dit op je telefoon ziet, werkt de publicatie.</p>
-    <span class="ok">Werkt</span>
-    <small>Versie: testpagina 1</small>
-  </main>
+  <div id="app"><main class="center"><p>Laden…</p></main></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p>Deze app heeft JavaScript nodig.</p></noscript>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>
