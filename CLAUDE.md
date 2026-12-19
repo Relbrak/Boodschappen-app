@@ -8,7 +8,7 @@ Turn a weekly grocery list into the cheapest split across **Albert Heijn (AH)**,
 
 - Household in the Netherlands, currently shops only at AH.
 - Dutch product names and units (metric, euro).
-- Personal/household use. Data stays local. No store account credentials are ever stored.
+- Personal/household use. Data lives in the household's own Cloudflare account, behind a passcode. No store account credentials are ever stored.
 
 ## Savings baseline (core definition)
 
@@ -99,11 +99,11 @@ Phone-first PWA, built for one-handed use in a shop.
 - **Product matching is messy.** Unit price and manual overrides matter.
 - **Regional and online vs. in-store price differences** exist.
 - **Weekly refresh** needs a scheduler.
-- **Privacy:** local storage, no credentials.
+- **Privacy:** data only in our own Cloudflare D1 database, behind the household passcode. No store logins stored. The site address is public, so the app must show nothing without the passcode.
 
 ## Tech suggestions
 
-- Web app / PWA (mobile-first), SQLite for storage.
+- Web app / PWA (mobile-first), static front end in `public/`, small API in `functions/` (Cloudflare Pages Functions), storage in Cloudflare D1 (SQLite-based).
 - Data source adapters per store behind one interface, so scrapers can be replaced.
 - [Open Food Facts](https://world.openfoodfacts.org) for product data (barcodes, units).
 - Weekly scheduled job for offer import.
@@ -118,12 +118,27 @@ Phone-first PWA, built for one-handed use in a shop.
 5. **Receipts** and cumulative savings dashboard.
 6. **Stock-up alerts**, worth-the-trip tuning, aisle order, household sharing.
 
-## Hosting and weekly refresh (GitHub)
+## Decisions made (Dec 2026)
 
-- **Hosting:** the app is a static PWA that can be served from GitHub Pages so it opens on the phone in the store. Caveat: Pages from a free GitHub account are public, so lists and savings would be visible to anyone with the link. Keep personal data (lists, receipts, savings history) out of the public site: store it locally on the device (browser storage or a private backend) or use a private host. Decide this before deploying.
-- **Weekly offer refresh:** a GitHub Actions workflow runs on a schedule (e.g. every Monday, plus per-store start days), fetches offers through the store adapters, and commits the result (JSON) to the repo. The app reads that file. This works around the browser's inability to fetch store data directly.
-- **Unverified:** whether each store's data can actually be fetched from GitHub's servers (they may block it) is not tested. Research this first, per store.
-- The repo itself should be **private**.
+- **Hosting:** Cloudflare Pages (free plan), deployed from this private GitHub repo. Static files live in `public/` (build command: none, output directory: `public`). GitHub Pages is NOT used: on a free GitHub account it needs a public repo.
+- **Database:** Cloudflare D1 (free plan: 500 MB per database, 5M rows read and 100k rows written per day, limits enforced). Chosen so lists and prices sync between phone and laptop. Supabase was rejected because free projects pause after 1 week of inactivity.
+- **Login:** simple shared household passcode checked by the API. Cloudflare Access (email PIN) is an option later, but is unverified for `pages.dev` addresses and may need a custom domain.
+- **Use:** phone is the main device (in store), laptop for planning. Keep a local copy on the phone so the list still works with weak signal, and sync when online.
+- **Backup:** add an export/import button early.
+- **User:** beginner with terminal/coding on a Mac (macOS 11). Spell out every setup step simply.
+
+## Lidl price approach
+
+- Lidl's website shows prices mostly for offers only. Folder crossed-out prices (e.g. on folderz.nl) have no label, so their meaning is unknown (could be adviesprijs, old price or another store).
+- `data/lidl-indicative-prices.json` holds 21 starter items marked `status: indicative`. Show them in the app, but NEVER count them as savings.
+- Regular Lidl prices become `confirmed` from receipts (receipt photo read by Claude). Lidl Plus discounts should appear as separate receipt lines; verify on the first receipt.
+- Older folders (weeks 42-50) only expose offer prices in text. Possible later: a separate "offer history" file, kept apart from regular prices.
+
+## Weekly offer refresh (later step)
+
+- A scheduled job (GitHub Actions or a Cloudflare scheduled Worker) fetches offers through the store adapters and writes them to D1 or a JSON file.
+- **Unverified:** whether each store's data can actually be fetched from these servers (they may block it), and whether it is allowed by their terms. Research per store first.
+- The repo itself stays **private**.
 
 ## Starter prompt for Claude Code
 
@@ -137,7 +152,7 @@ Phone-first PWA, built for one-handed use in a shop.
 
 ## Open questions
 
-- Which data source per store (to be researched first)?
+- Which data source per store for offers (AH unofficial endpoints exist but are fragile; Dirk and Lidl unverified)?
 - Where are the stores relative to each other and home (affects the worth-the-trip threshold)?
 - Does the household use AH Bonus and Lidl Plus?
 - Typical weekly budget and household size (for recipe portions)?
