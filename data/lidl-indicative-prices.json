@@ -1,0 +1,156 @@
+{
+  "_readme": "Starter catalog for Lidl. status=indicative means the crossed-out price is UNVERIFIED (unknown meaning: could be adviesprijs, old price or another store). Do NOT count indicative prices as savings. Replace with status=confirmed from receipts. Package sizes were not available, so unit prices cannot be computed yet.",
+  "store": "Lidl",
+  "source": "folderz.nl/winkels/lidl/aanbiedingen (third-party aggregator, stored copy)",
+  "retrieved": "2026-12-19",
+  "offer_week": "unknown (page gave no dates)",
+  "items": [
+    {
+      "name": "Coca-Cola",
+      "offer_price_eur": 1.69,
+      "crossed_out_price_eur": 3.29,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Hertog IJs",
+      "offer_price_eur": 1.99,
+      "crossed_out_price_eur": 4.39,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Hero Tova dessertsaus",
+      "offer_price_eur": 1.49,
+      "crossed_out_price_eur": 2.59,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Medjoul dadels",
+      "offer_price_eur": 6.49,
+      "crossed_out_price_eur": 7.98,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Snoep-tomaten",
+      "offer_price_eur": 1.69,
+      "crossed_out_price_eur": 2.75,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Christkindl Gluhwein",
+      "offer_price_eur": 2.02,
+      "crossed_out_price_eur": 2.69,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "J.D. Gross Pure chocolade",
+      "offer_price_eur": 1.79,
+      "crossed_out_price_eur": 2.49,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Carpaccio",
+      "offer_price_eur": 3.7,
+      "crossed_out_price_eur": 3.79,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Paprikamix",
+      "offer_price_eur": 1.19,
+      "crossed_out_price_eur": 1.65,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Optimel Drinkyoghurt",
+      "offer_price_eur": 1.19,
+      "crossed_out_price_eur": 1.99,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Croma Bak en braad",
+      "offer_price_eur": 1.49,
+      "crossed_out_price_eur": 1.87,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Chef Select Baguettes met kruiden",
+      "offer_price_eur": 1.39,
+      "crossed_out_price_eur": 1.58,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Alesto Notenmix ongebrand",
+      "offer_price_eur": 1.99,
+      "crossed_out_price_eur": 2.19,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Spruiten",
+      "offer_price_eur": 1.29,
+      "crossed_out_price_eur": 1.89,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Pruimen",
+      "offer_price_eur": 1.49,
+      "crossed_out_price_eur": 1.89,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Sjalotten",
+      "offer_price_eur": 0.89,
+      "crossed_out_price_eur": 1.09,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Ferrero Rocher",
+      "offer_price_eur": 3.69,
+      "crossed_out_price_eur": 7.99,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Hero Aardbeien ZERO",
+      "offer_price_eur": 1.79,
+      "crossed_out_price_eur": 2.99,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Calve Pindakaas",
+      "offer_price_eur": 1.99,
+      "crossed_out_price_eur": 3.99,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Mango",
+      "offer_price_eur": 0.99,
+      "crossed_out_price_eur": 1.79,
+      "status": "indicative",
+      "size": null
+    },
+    {
+      "name": "Broccoli",
+      "offer_price_eur": 0.99,
+      "crossed_out_price_eur": 1.15,
+      "status": "indicative",
+      "size": null
+    }
+  ]
+}
