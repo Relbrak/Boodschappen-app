@@ -166,3 +166,11 @@ Phone-first PWA, built for one-handed use in a shop.
 - `src/worker.js`: API + passcode login (secret `PASSCODE`, signed cookie, rate limit, `X-BD` header required on writes).
 - `migrations/`: D1 schema and the 21 indicative Lidl items (never counted as savings).
 - Local dev: `wrangler dev --local` with a `.dev.vars` file holding a test `PASSCODE` (gitignored).
+
+## Recipes (added Dec 2026)
+
+- Own recipe book (typed by hand; photo reading is a later step and needs an API key). Ingredients have an amount in g, ml or stuk (kg and l are converted). Ingredients marked "heb ik thuis" are never put on the list and not counted in the cost.
+- Products can have a **pack size** (for example 500 g). Only with a pack size in the same unit are recipe amounts rounded up to whole packs; otherwise the list shows "Nodig: 600 g" with quantity 1. No guessing.
+- Tick recipes for the week, then "Zet op lijst" merges the amounts per product into the open list and clears the ticks.
+- Recipe cost is an estimate: cheapest confirmed price, pro rata for the amount used. Ingredients without price or pack size are listed as missing.
+- Migration `0003_recipes.sql` (tables `recipes`, `recipe_ingredients`; columns `items.pack_size`, `items.pack_unit`, `list_items.need_text`).

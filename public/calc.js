@@ -252,3 +252,89 @@ export function latestOfferRow(prices, itemId, store) {
   const rows = prices.filter((p) => p.item_id === itemId && p.store === store && p.is_offer).sort(newestFirst);
   return rows[0] || null;
 }
+
+// ---------- recipes ----------
+// Amounts are stored in base units: g, ml or stuk. The app converts kg and l when you type or show them.
+
+export const INPUT_UNITS = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000], stuk: ['stuk', 1] };
+
+/** 1,5 kg -> { amount: 1500, unit: 'g' }. Returns null for an unknown unit or a number that is not > 0. */
+export function toBase(amount, inputUnit) {
+  const u = INPUT_UNITS[inputUnit];
+  const a = Number(amount);
+  if (!u || !Number.isFinite(a) || a <= 0) return null;
+  return { amount: Math.round(a * u[1] * 1000) / 1000, unit: u[0] };
+}
+
+const nl = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/** 1500 g -> "1,5 kg", 600 g -> "600 g", 2 stuk -> "2 stuk". */
+export function formatAmount(amount, unit) {
+  if (unit === 'g' && amount >= 1000) return `${nl(amount / 1000)} kg`;
+  if (unit === 'ml' && amount >= 1000) return `${nl(amount / 1000)} l`;
+  return `${nl(amount)} ${unit}`;
+}
+
+/** Sum the needs per product, skipping pantry ingredients. Returns Map(item_id -> { g?: n, ml?: n, stuk?: n }). */
+export function mergeNeeds(ingredients) {
+  const out = new Map();
+  for (const ing of ingredients) {
+    if (ing.pantry) continue;
+    const m = out.get(ing.item_id) || {};
+    m[ing.unit] = (m[ing.unit] || 0) + ing.amount;
+    out.set(ing.item_id, m);
+  }
+  return out;
+}
+
+/**
+ * How many packs of a product cover the needs.
+ * Only when the product has a pack size in the same unit and the need uses one unit; otherwise
+ * we do NOT guess: qty = 1 and the amount is shown as text (exact = false).
+ */
+export function packsFor(item, totals) {
+  const units = Object.keys(totals);
+  const needText = units.map((u) => formatAmount(totals[u], u)).join(' + ');
+  if (item && item.pack_size > 0 && units.length === 1 && units[0] === item.pack_unit) {
+    const packs = Math.max(1, Math.ceil(totals[units[0]] / item.pack_size - 1e-9));
+    return { qty: Math.min(99, packs), needText, exact: true };
+  }
+  return { qty: 1, needText, exact: false };
+}
+
+/** Lines to add to the shopping list for the planned recipes: one per product. */
+export function planToList(plannedRecipeIds, ingredients, items) {
+  const wanted = new Set(plannedRecipeIds);
+  const needs = mergeNeeds(ingredients.filter((i) => wanted.has(i.recipe_id)));
+  const out = [];
+  for (const [itemId, totals] of needs) {
+    const item = items.find((i) => i.id === itemId);
+    if (!item) continue;
+    out.push({ item_id: itemId, name: item.name, ...packsFor(item, totals) });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Rough cost of one recipe: for each non-pantry ingredient, the cheapest confirmed price per pack,
+ * pro rata for the amount used (needs a pack size in the same unit). Ingredients we cannot price are
+ * listed in `missing` and not counted. This is an estimate, not what you pay at the till.
+ */
+export function recipeCost(recipe, ingredients, items, prices, today) {
+  let total = 0;
+  const missing = [];
+  let pantry = 0;
+  for (const ing of ingredients.filter((i) => i.recipe_id === recipe.id)) {
+    if (ing.pantry) { pantry++; continue; }
+    const item = items.find((i) => i.id === ing.item_id);
+    const opts = optionsFor(prices, ing.item_id, today);
+    if (!item || !opts.length || !(item.pack_size > 0) || item.pack_unit !== ing.unit) {
+      missing.push(item ? item.name : '?');
+      continue;
+    }
+    const cheapest = Math.min(...opts.map((o) => o.price));
+    total += (cheapest * ing.amount) / item.pack_size;
+  }
+  const totalCents = Math.round(total);
+  return { totalCents, perPortionCents: Math.round(total / recipe.portions), missing, pantry };
+}

@@ -2,13 +2,14 @@ import {
   STORES, HOME, DEFAULT_TRIP_THRESHOLD_CENTS,
   parseCents, formatEuro, centsToInput,
   latestRegular, latestOfferRow, planList, sumLines, tripSavings, cumulative,
+  INPUT_UNITS, toBase, formatAmount, planToList, recipeCost,
 } from './calc.js';
 import * as S from './sync.js';
 
 const root = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 const ui = { tab: 'lijst', storeTab: null, open: new Set(), filter: '' };
-const TABS = [['lijst', 'Lijst'], ['prijzen', 'Prijzen'], ['verdeling', 'Verdeling'], ['winkel', 'Winkel'], ['besparing', 'Besparing']];
+const TABS = [['lijst', 'Lijst'], ['recepten', 'Recepten'], ['prijzen', 'Prijzen'], ['verdeling', 'Verdeling'], ['winkel', 'Winkel'], ['besparing', 'Besparing']];
 
 // ---------------------------------------------------------------- small helpers
 
@@ -79,23 +80,33 @@ function hasAnyConfirmedPrice(itemId) {
   return STORES.some((store) => latestRegular(st().prices, itemId, store));
 }
 
-function addToList(rawName, qty) {
+function findOrCreateItem(rawName) {
   const name = rawName.trim().replace(/\s+/g, ' ');
   if (!name) return null;
-  const s = st();
-  let item = s.items.find((i) => i.name.toLowerCase() === name.toLowerCase());
+  let item = st().items.find((i) => i.name.toLowerCase() === name.toLowerCase());
   if (!item) {
     item = { id: S.uid(), name, created_at: S.nowIso() };
     S.upsert('items', item);
   }
+  return item;
+}
+
+function addToList(rawName, qty, needText = null) {
+  const item = findOrCreateItem(rawName);
+  if (!item) return null;
   let list = currentList();
   if (!list) {
     list = { id: S.uid(), name: `Lijst ${dateNl(S.todayStr())}`, status: 'open', created_at: S.nowIso() };
     S.upsert('lists', list);
   }
   const existing = st().list_items.find((li) => li.list_id === list.id && li.item_id === item.id);
-  if (existing) S.patch('list_items', existing.id, { qty: Math.min(99, existing.qty + qty) });
-  else S.upsert('list_items', { id: S.uid(), list_id: list.id, item_id: item.id, qty, checked: 0, created_at: S.nowIso() });
+  if (existing) {
+    const p = { qty: Math.min(99, existing.qty + qty) };
+    if (needText) p.need_text = existing.need_text ? `${existing.need_text}; ${needText}`.slice(0, 200) : needText;
+    S.patch('list_items', existing.id, p);
+  } else {
+    S.upsert('list_items', { id: S.uid(), list_id: list.id, item_id: item.id, qty, checked: 0, need_text: needText, created_at: S.nowIso() });
+  }
   return item;
 }
 
@@ -124,9 +135,12 @@ function savePrice(itemId, store, isOffer, cents, validTo) {
 // ---------------------------------------------------------------- rendering shell
 
 let dirty = false;
+// True while the person is filling in something: no background refresh then, or half-typed fields would be wiped.
 const isTyping = () => {
   const a = document.activeElement;
-  return !!a && a.tagName === 'INPUT' && !['checkbox', 'button', 'submit', 'file'].includes(a.type) && root.contains(a);
+  if (!a || !root.contains(a)) return false;
+  if (a.closest('form')) return true;
+  return a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['checkbox', 'button', 'submit', 'file'].includes(a.type));
 };
 
 function render(force = false) {
@@ -167,7 +181,7 @@ function appShell() {
   else if (status.error) banner = h('div', { class: 'banner warn', text: status.error });
   else if (status.pending) banner = h('div', { class: 'banner', text: 'Synchroniseren…' });
 
-  const screens = { lijst: screenList, prijzen: screenPrices, verdeling: screenSplit, winkel: screenShop, besparing: screenSavings };
+  const screens = { lijst: screenList, recepten: screenRecipes, prijzen: screenPrices, verdeling: screenSplit, winkel: screenShop, besparing: screenSavings };
   return h('div', { class: 'shell' },
     banner,
     h('main', { class: 'screen' }, screens[ui.tab]()),
@@ -233,6 +247,7 @@ function screenList() {
     return h('li', { class: 'row' },
       h('div', { class: 'grow' },
         h('span', { class: 'name', text: item.name }),
+        li.need_text ? h('div', { class: 'hint', text: `Nodig: ${li.need_text}` }) : null,
         !hasAnyConfirmedPrice(item.id) ? h('a', { href: '#/prijzen', class: 'chip warn', text: 'prijs ontbreekt', onClick: () => { ui.filter = item.name; ui.open.add(item.id); } }) : null),
       h('div', { class: 'stepper' },
         h('button', { type: 'button', 'aria-label': `Minder ${item.name}`, onClick: () => { li.qty > 1 ? S.patch('list_items', li.id, { qty: li.qty - 1 }) : S.remove('list_items', li.id); render(true); }, text: '−' }),
@@ -259,6 +274,135 @@ function screenList() {
     form,
     lines.length ? h('ul', { class: 'rows' }, rows) : emptyNote('Je lijst is nog leeg. Typ hierboven wat je nodig hebt.'),
     copyBtn);
+}
+
+// ---------------------------------------------------------------- screen: recepten
+
+const unitOptions = () => Object.keys(INPUT_UNITS).map((u) => h('option', { value: u, text: u }));
+const recipeIngredients = (r) => st().recipe_ingredients.filter((i) => i.recipe_id === r.id).sort(byCreated);
+
+function screenRecipes() {
+  const s = st();
+  const recipes = s.recipes.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const planned = recipes.filter((r) => r.planned);
+
+  const nameIn = h('input', { id: 'new-recipe', type: 'text', placeholder: 'Nieuw recept…', 'aria-label': 'Naam van het recept', required: true });
+  const portIn = h('input', { id: 'new-portions', type: 'number', min: '1', max: '50', value: '2', inputmode: 'numeric', 'aria-label': 'Aantal porties', class: 'qty-input' });
+  const form = h('form', {
+    class: 'add-form',
+    onSubmit: (e) => {
+      e.preventDefault();
+      const name = nameIn.value.trim().replace(/\s+/g, ' ');
+      if (!name) return;
+      const id = S.uid();
+      S.upsert('recipes', { id, name, portions: Math.max(1, Math.min(50, parseInt(portIn.value, 10) || 2)), planned: 0, created_at: S.nowIso() });
+      ui.open.add(id);
+      render(true);
+    },
+  }, nameIn, portIn, h('button', { type: 'submit', class: 'primary', text: 'Toevoegen' }));
+
+  const merge = planned.length
+    ? h('div', { class: 'bar' },
+      h('div', null, h('span', { class: 'label', text: 'Deze week' }), h('strong', { text: `${planned.length} ${planned.length === 1 ? 'recept' : 'recepten'}` })),
+      h('button', { type: 'button', class: 'primary', text: 'Zet op lijst', onClick: () => mergePlanned(planned) }))
+    : null;
+
+  const cards = recipes.map((r) => recipeCard(r));
+  return h('section', null,
+    h('h1', { text: 'Recepten' }),
+    h('p', { class: 'hint', text: 'Vink de recepten voor deze week aan en zet ze in één keer op je lijst. Basisspullen (zout, olie…) markeer je als "heb ik thuis": die komen nooit op de lijst.' }),
+    form,
+    cards.length ? cards : emptyNote('Nog geen recepten. Voeg er hierboven een toe.'),
+    merge);
+}
+
+function mergePlanned(planned) {
+  const s = st();
+  const lines = planToList(planned.map((r) => r.id), s.recipe_ingredients, s.items);
+  if (!lines.length) { toast('Deze recepten hebben nog geen ingrediënten om te kopen.'); return; }
+  for (const l of lines) addToList(l.name, l.qty, l.needText);
+  for (const r of planned) S.patch('recipes', r.id, { planned: 0 });
+  toast(`${lines.length} producten op je lijst gezet`);
+  location.hash = '#/lijst';
+  ui.tab = 'lijst';
+  render(true);
+}
+
+function recipeCard(r) {
+  const s = st();
+  const ings = recipeIngredients(r);
+  const cost = recipeCost(r, s.recipe_ingredients, s.items, s.prices, S.todayStr());
+  const costText = ings.some((i) => !i.pantry) && cost.totalCents > 0
+    ? `≈ ${formatEuro(cost.perPortionCents)} p.p.${cost.missing.length ? ' (deels)' : ''}` : '';
+
+  const plan = h('input', {
+    type: 'checkbox', checked: !!r.planned, 'aria-label': `${r.name} deze week`, class: 'plan-check',
+    onChange: (e) => { S.patch('recipes', r.id, { planned: e.target.checked ? 1 : 0 }); render(true); },
+  });
+  plan.addEventListener('click', (e) => e.stopPropagation());
+
+  const d = h('details', { class: 'card', open: ui.open.has(r.id) ? true : null },
+    h('summary', null,
+      h('label', { class: 'plan-label', onClick: (e) => e.stopPropagation() }, plan, h('span', { class: 'name', text: r.name })),
+      h('span', { class: 'chips' }, h('span', { class: 'chip', text: `${r.portions} p.` }), costText ? h('span', { class: 'chip', text: costText }) : null)),
+    h('div', { class: 'edit-row' },
+      h('label', { class: 'field' }, h('span', { text: 'Naam' }), h('input', {
+        id: `rn-${r.id}`, type: 'text', value: r.name, 'aria-label': 'Naam recept',
+        onChange: (e) => { const v = e.target.value.trim(); if (v) S.patch('recipes', r.id, { name: v }); else e.target.value = r.name; },
+      })),
+      h('label', { class: 'field' }, h('span', { text: 'Porties' }), h('input', {
+        id: `rp-${r.id}`, type: 'number', min: '1', max: '50', value: String(r.portions), inputmode: 'numeric', 'aria-label': 'Porties',
+        onChange: (e) => { const v = parseInt(e.target.value, 10); if (v >= 1 && v <= 50) S.patch('recipes', r.id, { portions: v }); else e.target.value = String(r.portions); },
+      }))),
+    ings.length ? h('ul', { class: 'rows' }, ings.map((ing) => ingredientRow(ing))) : h('p', { class: 'hint', text: 'Nog geen ingrediënten.' }),
+    cost.missing.length ? h('p', { class: 'hint', text: `Kosten zonder: ${[...new Set(cost.missing)].join(', ')} (geen prijs of verpakkingsinhoud).` }) : null,
+    ings.some((i) => !i.pantry) ? h('p', { class: 'hint', text: 'Kosten zijn een schatting: de goedkoopste bevestigde prijs, naar rato van wat je gebruikt.' }) : null,
+    ingredientForm(r),
+    h('button', {
+      type: 'button', class: 'danger', text: 'Recept verwijderen',
+      onClick: () => { if (confirm(`"${r.name}" verwijderen?`)) { S.remove('recipes', r.id); render(true); } },
+    }));
+  d.addEventListener('toggle', () => (d.open ? ui.open.add(r.id) : ui.open.delete(r.id)));
+  return d;
+}
+
+function ingredientRow(ing) {
+  const item = st().items.find((i) => i.id === ing.item_id);
+  if (!item) return null;
+  return h('li', { class: 'row' },
+    h('div', { class: 'grow' },
+      h('span', { class: 'name', text: `${formatAmount(ing.amount, ing.unit)} ${item.name}` }),
+      ing.pantry ? h('span', { class: 'chip', text: 'heb ik thuis' }) : null),
+    h('button', { type: 'button', class: 'icon', 'aria-label': `Verwijder ${item.name}`, text: '×', onClick: () => { S.remove('recipe_ingredients', ing.id); render(true); } }));
+}
+
+function ingredientForm(r) {
+  const name = h('input', { id: `in-${r.id}`, type: 'text', list: 'item-names-r', autocomplete: 'off', placeholder: 'Product (bijv. kipfilet)', 'aria-label': 'Product', required: true });
+  const amount = h('input', { id: `ia-${r.id}`, type: 'text', inputmode: 'decimal', placeholder: 'Hoeveel', 'aria-label': 'Hoeveelheid', required: true });
+  const unit = h('select', { id: `iu-${r.id}`, 'aria-label': 'Eenheid' }, unitOptions());
+  const pantry = h('input', { id: `ip-${r.id}`, type: 'checkbox' });
+  return h('form', {
+    class: 'ing-form',
+    onSubmit: (e) => {
+      e.preventDefault();
+      const n = Number(amount.value.trim().replace(',', '.'));
+      const base = toBase(n, unit.value);
+      if (!base) { toast('Vul een hoeveelheid in, bijvoorbeeld 300 of 1,5'); return; }
+      const item = findOrCreateItem(name.value);
+      if (!item) return;
+      S.upsert('recipe_ingredients', { id: S.uid(), recipe_id: r.id, item_id: item.id, amount: base.amount, unit: base.unit, pantry: pantry.checked ? 1 : 0, created_at: S.nowIso() });
+      ui.open.add(r.id);
+      render(true);
+      const again = document.getElementById(`in-${r.id}`);
+      if (again) again.focus();
+    },
+  },
+  h('h2', { text: 'Ingrediënt toevoegen' }),
+  name,
+  h('div', { class: 'offer-row' }, amount, unit),
+  h('label', { class: 'check-inline' }, pantry, h('span', { text: 'Heb ik thuis (komt niet op de lijst)' })),
+  h('button', { type: 'submit', class: 'secondary', text: 'Toevoegen' }),
+  h('datalist', { id: 'item-names-r' }, st().items.map((i) => h('option', { value: i.name }))));
 }
 
 // ---------------------------------------------------------------- screen: prijzen
@@ -301,10 +445,11 @@ function screenPrices() {
     const d = h('details', { class: 'card', open: ui.open.has(item.id) || filter ? true : null },
       h('summary', null, h('span', { class: 'name', text: item.name }), h('span', { class: 'chips' }, chips)),
       h('p', { class: 'hint', text: 'Vul per winkel de prijs in van het product dat je daar zou kopen. Prijzen met een ~ zijn onbevestigd en tellen niet mee in je besparing.' }),
+      packBlock(item),
       STORES.map((store) => priceBlock(item, store)),
       h('button', {
         type: 'button', class: 'danger', text: 'Product verwijderen',
-        onClick: () => { if (confirm(`"${item.name}" verwijderen, met alle prijzen en uit de lijst?`)) { S.remove('items', item.id); render(true); } },
+        onClick: () => { if (confirm(`"${item.name}" verwijderen, met alle prijzen, uit de lijst en uit recepten?`)) { S.remove('items', item.id); render(true); } },
       }));
     d.addEventListener('toggle', () => (d.open ? ui.open.add(item.id) : ui.open.delete(item.id)));
     return d;
@@ -314,6 +459,29 @@ function screenPrices() {
     h('h1', { text: 'Prijzen' }),
     search, addForm,
     cards.length ? cards : emptyNote(s.items.length ? 'Geen producten gevonden.' : 'Nog geen producten. Voeg er hierboven een toe.'));
+}
+
+function packBlock(item) {
+  const size = h('input', {
+    id: `pack-${item.id}`, type: 'text', inputmode: 'decimal', placeholder: 'bijv. 500', value: item.pack_size ? String(item.pack_size).replace('.', ',') : '',
+    'aria-label': `Inhoud van een verpakking ${item.name}`,
+  });
+  const unit = h('select', { id: `packu-${item.id}`, 'aria-label': `Eenheid verpakking ${item.name}` },
+    ['g', 'ml', 'stuk'].map((u) => h('option', { value: u, text: u, selected: (item.pack_unit || 'g') === u ? true : null })));
+  const save = () => {
+    const raw = size.value.trim().replace(',', '.');
+    if (!raw) { S.patch('items', item.id, { pack_size: null, pack_unit: null }); return; }
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) { toast('Vul een getal in, bijvoorbeeld 500'); return; }
+    S.patch('items', item.id, { pack_size: n, pack_unit: unit.value });
+  };
+  size.addEventListener('change', save);
+  unit.addEventListener('change', () => { if (size.value.trim()) save(); });
+  return h('div', { class: 'store-block pack' },
+    h('p', { class: 'hint', text: 'Hoeveel zit er in één verpakking? Nodig om receptmengsels om te rekenen naar verpakkingen.' }),
+    h('div', { class: 'offer-row' },
+      h('label', { class: 'field' }, h('span', { text: 'Inhoud verpakking' }), size),
+      h('label', { class: 'field' }, h('span', { text: 'Eenheid' }), unit)));
 }
 
 function priceBlock(item, store) {

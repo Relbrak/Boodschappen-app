@@ -25,10 +25,11 @@ p { margin: 0 0 10px; }
 .banner.warn { background: var(--warn-bg); color: var(--warn); }
 
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
-.tab { flex: 1; text-align: center; padding: 14px 2px; min-height: 48px; color: var(--ink2); text-decoration: none; font-size: .8rem; font-weight: 600; }
+.tab { flex: 1; text-align: center; padding: 14px 0; min-height: 48px; color: var(--ink2); text-decoration: none; font-size: .72rem; font-weight: 600; }
 .tab.active { color: var(--brand); box-shadow: inset 0 3px 0 var(--brand); }
 
 input, button, select { font: inherit; color: inherit; }
+select { min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); width: 100%; }
 input[type=text], input[type=search], input[type=password], input[type=number], input[type=date] {
   width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
 }
@@ -122,3 +123,12 @@ button:disabled { opacity: .5; }
 #toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw; background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
 #toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+.plan-label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.plan-check { width: 28px; height: 28px; flex: none; accent-color: var(--brand); }
+.edit-row { display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin-bottom: 8px; }
+.ing-form { display: grid; gap: 8px; margin-top: 10px; }
+.ing-form h2 { margin: 8px 0 0; }
+.check-inline { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check-inline input { width: 24px; height: 24px; accent-color: var(--brand); }
+.store-block.pack { margin-top: 8px; }

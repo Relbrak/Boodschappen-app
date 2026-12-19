@@ -3,7 +3,7 @@
 // locally first and put in a queue; the queue is sent to the server when there is a connection.
 // Writes are upserts / patches / deletes with client-made ids, so replaying them is safe.
 
-export const TABLES = ['items', 'prices', 'lists', 'list_items', 'trips', 'settings'];
+export const TABLES = ['items', 'prices', 'lists', 'list_items', 'recipes', 'recipe_ingredients', 'trips', 'settings'];
 const LS_STATE = 'bd_state_v1';
 const LS_QUEUE = 'bd_queue_v1';
 
@@ -63,6 +63,10 @@ function applyOp(st, op) {
     if (op.table === 'items') {
       st.prices = st.prices.filter((p) => p.item_id !== op.id);
       st.list_items = st.list_items.filter((l) => l.item_id !== op.id);
+      st.recipe_ingredients = st.recipe_ingredients.filter((r) => r.item_id !== op.id);
+    }
+    if (op.table === 'recipes') {
+      st.recipe_ingredients = st.recipe_ingredients.filter((r) => r.recipe_id !== op.id);
     }
     if (op.table === 'lists') {
       st.list_items = st.list_items.filter((l) => l.list_id !== op.id);
@@ -269,7 +273,7 @@ export async function importData(data) {
   if (queue.length) throw new Error('Er zijn nog niet-verzonden wijzigingen. Probeer het zo opnieuw.');
   const w = await api('POST', '/api/wipe', { confirm: 'WIS ALLES' });
   if (!w.ok) throw new Error((w.data && w.data.error) || 'Wissen mislukt');
-  for (const table of ['items', 'lists', 'prices', 'list_items', 'trips', 'settings']) {
+  for (const table of ['items', 'lists', 'recipes', 'prices', 'list_items', 'recipe_ingredients', 'trips', 'settings']) {
     const rows = data.tables[table] || [];
     for (let i = 0; i < rows.length; i += 40) {
       const r = await api('POST', `/api/${table}`, rows.slice(i, i + 40));

@@ -11,6 +11,7 @@ const MAX_BODY_BYTES = 200_000;
 const MAX_BULK_ROWS = 40; // D1 free plan: 50 queries per request
 
 const STORES = ['AH', 'Lidl', 'Dirk'];
+const UNITS = ['g', 'ml', 'stuk'];
 const idSpec = { t: 'id' };
 const createdAt = { t: 'text', max: 40 };
 const cents = { t: 'int', min: -10_000_000, max: 10_000_000 };
@@ -19,6 +20,8 @@ const cents = { t: 'int', min: -10_000_000, max: 10_000_000 };
 const TABLES = {
   items: {
     name: { t: 'text', min: 1, max: 120 },
+    pack_size: { t: 'num', min: 0.001, max: 1_000_000, null: true },
+    pack_unit: { t: 'enum', v: UNITS, null: true },
     created_at: createdAt,
   },
   prices: {
@@ -42,6 +45,21 @@ const TABLES = {
     item_id: idSpec,
     qty: { t: 'int', min: 1, max: 99, def: 1 },
     checked: { t: 'bool', def: 0 },
+    need_text: { t: 'text', max: 200, null: true },
+    created_at: createdAt,
+  },
+  recipes: {
+    name: { t: 'text', min: 1, max: 120 },
+    portions: { t: 'int', min: 1, max: 50, def: 2 },
+    planned: { t: 'bool', def: 0 },
+    created_at: createdAt,
+  },
+  recipe_ingredients: {
+    recipe_id: idSpec,
+    item_id: idSpec,
+    amount: { t: 'num', min: 0.001, max: 1_000_000 },
+    unit: { t: 'enum', v: UNITS },
+    pantry: { t: 'bool', def: 0 },
     created_at: createdAt,
   },
   trips: {
@@ -62,7 +80,7 @@ const TABLES = {
     value: { t: 'text', min: 0, max: 200 },
   },
 };
-const STATE_ORDER = { items: 'created_at, id', prices: 'created_at, id', lists: 'created_at, id', list_items: 'created_at, id', trips: 'finished_at, id', settings: 'id' };
+const STATE_ORDER = { items: 'created_at, id', prices: 'created_at, id', lists: 'created_at, id', list_items: 'created_at, id', recipes: 'created_at, id', recipe_ingredients: 'created_at, id', trips: 'finished_at, id', settings: 'id' };
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -179,7 +197,7 @@ async function remove(env, table, id) {
 async function wipe(request, env) {
   const body = await readJson(request);
   if (!body || body.confirm !== 'WIS ALLES') throw new HttpError(400, 'Bevestiging ontbreekt');
-  const order = ['trips', 'list_items', 'prices', 'lists', 'items', 'settings'];
+  const order = ['trips', 'list_items', 'recipe_ingredients', 'recipes', 'prices', 'lists', 'items', 'settings'];
   return finishWrite(env, order.map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
 }
 
@@ -229,6 +247,9 @@ function cleanValue(key, s, v) {
       return v;
     case 'int':
       if (!Number.isInteger(v) || v < s.min || v > s.max) throw new HttpError(400, `Ongeldig getal: ${key}`);
+      return v;
+    case 'num':
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < s.min || v > s.max) throw new HttpError(400, `Ongeldig getal: ${key}`);
       return v;
     case 'bool':
       if (v === true || v === 1) return 1;

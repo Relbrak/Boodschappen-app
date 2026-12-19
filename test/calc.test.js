@@ -169,3 +169,78 @@ test('parseCents and formatEuro', () => {
   assert.equal(formatEuro(-5), '-€\u00a00,05');
   assert.equal(formatEuro(100000), '€\u00a01000,00');
 });
+
+// ---------- recipes ----------
+import { toBase, formatAmount, mergeNeeds, packsFor, planToList, recipeCost } from '../public/calc.js';
+
+test('toBase converts kg and l, rejects bad input', () => {
+  assert.deepEqual(toBase(1.5, 'kg'), { amount: 1500, unit: 'g' });
+  assert.deepEqual(toBase(0.25, 'l'), { amount: 250, unit: 'ml' });
+  assert.deepEqual(toBase(2, 'stuk'), { amount: 2, unit: 'stuk' });
+  assert.equal(toBase(0, 'g'), null);
+  assert.equal(toBase(5, 'el'), null);
+});
+
+test('formatAmount switches to kg/l from 1000', () => {
+  assert.equal(formatAmount(600, 'g'), '600 g');
+  assert.equal(formatAmount(1500, 'g'), '1,5 kg');
+  assert.equal(formatAmount(1000, 'ml'), '1 l');
+  assert.equal(formatAmount(2, 'stuk'), '2 stuk');
+});
+
+const rItems = [
+  { id: 'kip', name: 'Kipfilet', pack_size: 500, pack_unit: 'g' },
+  { id: 'ui', name: 'Ui', pack_size: null, pack_unit: null },
+  { id: 'zout', name: 'Zout', pack_size: 500, pack_unit: 'g' },
+  { id: 'brocc', name: 'Broccoli', pack_size: 500, pack_unit: 'g' },
+];
+const ing = (recipe_id, item_id, amount, unit, pantry = 0) => ({ recipe_id, item_id, amount, unit, pantry });
+const rIngs = [
+  ing('A', 'kip', 300, 'g'), ing('A', 'zout', 5, 'g', 1), ing('A', 'ui', 2, 'stuk'), ing('A', 'brocc', 200, 'g'),
+  ing('B', 'kip', 300, 'g'), ing('B', 'ui', 1, 'stuk'),
+];
+
+test('mergeNeeds sums per product and skips pantry', () => {
+  const m = mergeNeeds(rIngs.filter((i) => i.recipe_id === 'A' || i.recipe_id === 'B'));
+  assert.deepEqual(m.get('kip'), { g: 600 });
+  assert.deepEqual(m.get('ui'), { stuk: 3 });
+  assert.equal(m.has('zout'), false);
+});
+
+test('packsFor rounds up whole packs and never guesses', () => {
+  const kip = rItems[0];
+  assert.equal(packsFor(kip, { g: 600 }).qty, 2);
+  assert.equal(packsFor(kip, { g: 500 }).qty, 1);
+  assert.equal(packsFor(kip, { g: 501 }).qty, 2);
+  assert.equal(packsFor(kip, { g: 1000 }).qty, 2);
+  assert.equal(packsFor(kip, { g: 600 }).exact, true);
+  const ui = packsFor(rItems[1], { stuk: 3 });
+  assert.deepEqual([ui.qty, ui.exact, ui.needText], [1, false, '3 stuk']); // no pack size: text only
+  const wrongUnit = packsFor(kip, { stuk: 2 });
+  assert.deepEqual([wrongUnit.qty, wrongUnit.exact], [1, false]);
+  const mixed = packsFor(kip, { g: 100, stuk: 1 });
+  assert.deepEqual([mixed.qty, mixed.exact, mixed.needText], [1, false, '100 g + 1 stuk']);
+});
+
+test('planToList merges the planned recipes only', () => {
+  const lines = planToList(['A', 'B'], rIngs, rItems);
+  assert.deepEqual(lines.map((l) => [l.name, l.qty, l.needText]), [
+    ['Broccoli', 1, '200 g'], ['Kipfilet', 2, '600 g'], ['Ui', 1, '3 stuk'],
+  ]);
+  assert.deepEqual(planToList(['B'], rIngs, rItems).map((l) => [l.name, l.qty]), [['Kipfilet', 1], ['Ui', 1]]);
+});
+
+test('recipeCost is pro rata on the cheapest confirmed price, skips pantry and unpriced', () => {
+  const pr = [
+    P('kip', 'AH', 500), P('kip', 'Lidl', 350), P('kip', 'Dirk', 300, { status: 'indicative' }),
+    P('brocc', 'AH', 115),
+    P('zout', 'AH', 100),
+  ];
+  const recipe = { id: 'A', portions: 2 };
+  const c = recipeCost(recipe, rIngs, rItems, pr, '2026-12-19');
+  // kip 300/500*350 = 210; broccoli 200/500*115 = 46; ui has no pack size -> missing; zout is pantry
+  assert.equal(c.totalCents, 256);
+  assert.equal(c.perPortionCents, 128);
+  assert.deepEqual(c.missing, ['Ui']);
+  assert.equal(c.pantry, 1);
+});
