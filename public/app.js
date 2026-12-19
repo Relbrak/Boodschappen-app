@@ -9,7 +9,14 @@ import * as S from './sync.js';
 const root = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 const ui = { tab: 'lijst', storeTab: null, open: new Set(), filter: '' };
-const TABS = [['lijst', 'Lijst'], ['recepten', 'Recepten'], ['prijzen', 'Prijzen'], ['verdeling', 'Verdeling'], ['winkel', 'Winkel'], ['besparing', 'Besparing']];
+const TABS = [['lijst', 'Lijst'], ['recepten', 'Recepten'], ['winkel', 'Winkel'], ['prijzen', 'Prijzen'], ['besparing', 'Besparing']];
+const ICONS = {
+  lijst: ['M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'],
+  recepten: ['M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zm0 0A2 2 0 0 0 6 21h13'],
+  winkel: ['M3 4h2l2.4 11h10.2l2-8H6.2', 'M9 20h.01M17 20h.01'],
+  prijzen: ['M3 12V4h8l10 10-8 8L3 12z', 'M7.5 8h.01'],
+  besparing: ['M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3'],
+};
 
 // ---------------------------------------------------------------- small helpers
 
@@ -38,12 +45,18 @@ const svgEl = (tag, attrs) => {
 };
 
 let toastTimer;
-function toast(msg) {
-  toastEl.textContent = msg;
+function toast(msg, action) {
+  toastEl.replaceChildren(h('span', { text: msg }));
+  if (action) {
+    toastEl.append(h('button', { type: 'button', class: 'toast-action', text: action.label, onClick: () => { toastEl.classList.remove('show'); action.fn(); } }));
+  }
+  toastEl.classList.toggle('has-action', !!action);
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3500);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), action ? 7000 : 3500);
 }
+
+const field = (label, input, cls = '') => h('label', { class: `field ${cls}` }, h('span', { text: label }), input);
 
 const dateNl = (iso) => {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
@@ -108,6 +121,13 @@ function addToList(rawName, qty, needText = null) {
     S.upsert('list_items', { id: S.uid(), list_id: list.id, item_id: item.id, qty, checked: 0, need_text: needText, created_at: S.nowIso() });
   }
   return item;
+}
+
+function removeLine(li, item) {
+  const copy = { ...li };
+  S.remove('list_items', li.id);
+  toast(`${item.name} verwijderd`, { label: 'Ongedaan maken', fn: () => { S.upsert('list_items', copy); render(true); } });
+  render(true);
 }
 
 function savePrice(itemId, store, isOffer, cents, validTo) {
@@ -176,17 +196,24 @@ function render(force = false) {
 
 function appShell() {
   const status = S.status;
-  let banner = null;
-  if (!status.online) banner = h('div', { class: 'banner warn', text: `Geen verbinding. Je werkt offline${status.pending ? `, ${status.pending} wijziging(en) worden later verstuurd` : ''}.` });
-  else if (status.error) banner = h('div', { class: 'banner warn', text: status.error });
-  else if (status.pending) banner = h('div', { class: 'banner', text: 'Synchroniseren…' });
+  // A small floating pill: it never pushes the page down.
+  let pill = null;
+  if (!status.online) pill = h('div', { class: 'status-pill warn', role: 'status', text: `Offline${status.pending ? ` · ${status.pending} wachtend` : ''}` });
+  else if (status.error) pill = h('div', { class: 'status-pill warn', role: 'status', text: status.error });
+  else if (status.pending) pill = h('div', { class: 'status-pill', role: 'status', text: 'Synchroniseren…' });
 
-  const screens = { lijst: screenList, recepten: screenRecipes, prijzen: screenPrices, verdeling: screenSplit, winkel: screenShop, besparing: screenSavings };
+  const screens = { lijst: screenList, recepten: screenRecipes, winkel: screenShop, prijzen: screenPrices, besparing: screenSavings };
   return h('div', { class: 'shell' },
-    banner,
+    pill,
     h('main', { class: 'screen' }, screens[ui.tab]()),
     h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' },
-      TABS.map(([id, label]) => h('a', { href: `#/${id}`, class: ui.tab === id ? 'tab active' : 'tab', 'aria-current': ui.tab === id ? 'page' : null, text: label }))));
+      TABS.map(([id, label]) => h('a', { href: `#/${id}`, class: ui.tab === id ? 'tab active' : 'tab', 'aria-current': ui.tab === id ? 'page' : null }, tabIcon(id), h('span', { text: label })))));
+}
+
+function tabIcon(id) {
+  const svg = svgEl('svg', { viewBox: '0 0 24 24', width: '24', height: '24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' });
+  for (const d of ICONS[id]) svg.append(svgEl('path', { d }));
+  return svg;
 }
 
 function loginScreen() {
@@ -223,7 +250,7 @@ function screenList() {
   const list = currentList();
   const lines = listLines(list);
 
-  const nameInput = h('input', { id: 'add-name', type: 'text', list: 'item-names', autocomplete: 'off', autocapitalize: 'none', placeholder: 'Product toevoegen…', 'aria-label': 'Product', required: true });
+  const nameInput = h('input', { id: 'add-name', type: 'text', list: 'item-names', autocomplete: 'off', autocapitalize: 'none', placeholder: 'bijv. melk', required: true });
   const qtyInput = h('input', { id: 'add-qty', type: 'number', min: '1', max: '99', value: '1', inputmode: 'numeric', 'aria-label': 'Aantal', class: 'qty-input' });
   const form = h('form', {
     class: 'add-form',
@@ -238,7 +265,7 @@ function screenList() {
       document.getElementById('add-name').focus();
     },
   },
-  nameInput, qtyInput, h('button', { type: 'submit', class: 'primary', text: 'Toevoegen' }),
+  field('Product', nameInput, 'grow'), field('Aantal', qtyInput, 'narrow'), h('button', { type: 'submit', class: 'primary', text: 'Toevoegen' }),
   h('datalist', { id: 'item-names' }, s.items.slice().sort((a, b) => a.name.localeCompare(b.name)).map((i) => h('option', { value: i.name }))));
 
   const rows = lines.map((li) => {
@@ -250,10 +277,10 @@ function screenList() {
         li.need_text ? h('div', { class: 'hint', text: `Nodig: ${li.need_text}` }) : null,
         !hasAnyConfirmedPrice(item.id) ? h('a', { href: '#/prijzen', class: 'chip warn', text: 'prijs ontbreekt', onClick: () => { ui.filter = item.name; ui.open.add(item.id); } }) : null),
       h('div', { class: 'stepper' },
-        h('button', { type: 'button', 'aria-label': `Minder ${item.name}`, onClick: () => { li.qty > 1 ? S.patch('list_items', li.id, { qty: li.qty - 1 }) : S.remove('list_items', li.id); render(true); }, text: '−' }),
+        h('button', { type: 'button', 'aria-label': `Minder ${item.name}`, onClick: () => { if (li.qty > 1) { S.patch('list_items', li.id, { qty: li.qty - 1 }); render(true); } else removeLine(li, item); }, text: '−' }),
         h('span', { class: 'qty', text: String(li.qty) }),
         h('button', { type: 'button', 'aria-label': `Meer ${item.name}`, onClick: () => { S.patch('list_items', li.id, { qty: Math.min(99, li.qty + 1) }); render(true); }, text: '+' })),
-      h('button', { type: 'button', class: 'icon', 'aria-label': `Verwijder ${item.name}`, onClick: () => { S.remove('list_items', li.id); render(true); }, text: '×' }));
+      h('button', { type: 'button', class: 'icon', 'aria-label': `Verwijder ${item.name}`, onClick: () => removeLine(li, item), text: '×' }));
   });
 
   const lastDone = s.lists.filter((l) => l.status === 'done').sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
@@ -286,7 +313,7 @@ function screenRecipes() {
   const recipes = s.recipes.slice().sort((a, b) => a.name.localeCompare(b.name));
   const planned = recipes.filter((r) => r.planned);
 
-  const nameIn = h('input', { id: 'new-recipe', type: 'text', placeholder: 'Nieuw recept…', 'aria-label': 'Naam van het recept', required: true });
+  const nameIn = h('input', { id: 'new-recipe', type: 'text', placeholder: 'bijv. pasta pesto', required: true });
   const portIn = h('input', { id: 'new-portions', type: 'number', min: '1', max: '50', value: '2', inputmode: 'numeric', 'aria-label': 'Aantal porties', class: 'qty-input' });
   const form = h('form', {
     class: 'add-form',
@@ -299,7 +326,7 @@ function screenRecipes() {
       ui.open.add(id);
       render(true);
     },
-  }, nameIn, portIn, h('button', { type: 'submit', class: 'primary', text: 'Toevoegen' }));
+  }, field('Nieuw recept', nameIn, 'grow'), field('Porties', portIn, 'narrow'), h('button', { type: 'submit', class: 'primary', text: 'Toevoegen' }));
 
   const merge = planned.length
     ? h('div', { class: 'bar' },
@@ -412,11 +439,11 @@ function screenPrices() {
   const filter = ui.filter.trim().toLowerCase();
   const items = s.items.slice().sort((a, b) => a.name.localeCompare(b.name)).filter((i) => !filter || i.name.toLowerCase().includes(filter));
 
-  const search = h('input', { id: 'price-filter', type: 'search', placeholder: 'Zoek een product…', value: ui.filter, 'aria-label': 'Zoek een product', onInput: (e) => { ui.filter = e.target.value; dirty = true; } });
+  const search = h('input', { id: 'price-filter', type: 'search', placeholder: 'Zoek…', value: ui.filter, 'aria-label': 'Zoek een product', onInput: (e) => { ui.filter = e.target.value; dirty = true; } });
   search.addEventListener('change', () => render(true));
   search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); render(true); } });
 
-  const newItem = h('input', { id: 'new-item', type: 'text', placeholder: 'Nieuw product…', 'aria-label': 'Nieuw product' });
+  const newItem = h('input', { id: 'new-item', type: 'text', placeholder: 'bijv. rijst' });
   const addForm = h('form', {
     class: 'add-form',
     onSubmit: (e) => {
@@ -432,7 +459,7 @@ function screenPrices() {
       ui.filter = '';
       render(true);
     },
-  }, newItem, h('button', { type: 'submit', class: 'secondary', text: 'Toevoegen' }));
+  }, field('Nieuw product', newItem, 'grow'), h('button', { type: 'submit', class: 'secondary', text: 'Toevoegen' }));
 
   const cards = items.map((item) => {
     const chips = STORES.map((store) => {
@@ -457,7 +484,7 @@ function screenPrices() {
 
   return h('section', null,
     h('h1', { text: 'Prijzen' }),
-    search, addForm,
+    field('Zoeken', search), addForm,
     cards.length ? cards : emptyNote(s.items.length ? 'Geen producten gevonden.' : 'Nog geen producten. Voeg er hierboven een toe.'));
 }
 
@@ -547,7 +574,7 @@ function planLine(l, withHints = true) {
 function screenSplit() {
   const list = currentList();
   const plan = computePlan(list);
-  const sec = h('section', null, h('h1', { text: 'Verdeling' }));
+  const sec = h('div', { class: 'split' });
   if (!list || !listLines(list).length) {
     sec.append(emptyNote('Voeg eerst producten toe op het tabblad Lijst.'));
     return sec;
@@ -598,7 +625,7 @@ function screenShop() {
   const plan = computePlan(list);
   const sec = h('section', null, h('h1', { text: 'Winkel' }));
 
-  const nameInput = h('input', { id: 'quick-name', type: 'text', list: 'item-names', autocomplete: 'off', placeholder: 'Iets vergeten? Typ hier…', 'aria-label': 'Snel toevoegen' });
+  const nameInput = h('input', { id: 'quick-name', type: 'text', list: 'item-names', autocomplete: 'off', placeholder: 'Product' });
   sec.append(h('form', {
     class: 'add-form',
     onSubmit: (e) => {
@@ -610,13 +637,16 @@ function screenShop() {
       toast(!line || line.status !== 'ok' ? `${item.name} toegevoegd (nog geen prijs)` : `${item.name} toegevoegd: ${line.store} ${formatEuro(line.unitCents)}`);
       render(true);
     },
-  }, nameInput, h('button', { type: 'submit', class: 'secondary', text: 'Toevoegen' }),
+  }, field('Iets vergeten?', nameInput, 'grow'), h('button', { type: 'submit', class: 'secondary', text: 'Toevoegen' }),
   h('datalist', { id: 'item-names' }, st().items.map((i) => h('option', { value: i.name })))));
 
   if (!list || !plan.lines.length) {
     sec.append(emptyNote('Je lijst is leeg. Voeg producten toe op het tabblad Lijst.'));
     return sec;
   }
+
+  const savedNow = plan.baselineCents - plan.plannedCents;
+  sec.append(h('p', { class: 'plan-line' }, 'Plan ', h('strong', { text: formatEuro(plan.plannedCents) }), ' · je bespaart ', h('strong', { text: formatEuro(savedNow) })));
 
   const stores = storeOrder(plan);
   const tabsData = [...stores.map((x) => [x, plan.byStore[x].lines]), ...(plan.noPrice.length ? [['Zonder prijs', plan.noPrice]] : [])];
@@ -639,6 +669,12 @@ function screenShop() {
       h('span', { class: 'name', text: `${l.qty > 1 ? `${l.qty}× ` : ''}${l.name}` }),
       l.kind === 'offer' ? h('span', { class: 'chip offer', text: l.validTo ? `aanbieding t/m ${dateNl(l.validTo)}` : 'aanbieding' }) : null),
     l.status === 'ok' ? h('span', { class: 'amount', text: formatEuro(l.totalCents) }) : null))));
+
+  const split = h('details', { class: 'card', open: ui.open.has('split') ? true : null },
+    h('summary', null, h('span', { class: 'name', text: 'Verdeling per winkel en instellingen' })),
+    screenSplit());
+  split.addEventListener('toggle', () => (split.open ? ui.open.add('split') : ui.open.delete('split')));
+  sec.append(split);
 
   const checkedTotal = plan.lines.filter((l) => l.status === 'ok' && l.checked).reduce((a, l) => a + l.totalCents, 0);
   sec.append(h('div', { class: 'bar' },
@@ -830,7 +866,7 @@ function savingsChart(trips) {
 
 function route() {
   const id = (location.hash.match(/^#\/([a-z]+)/) || [])[1];
-  ui.tab = TABS.some(([t]) => t === id) ? id : 'lijst';
+  ui.tab = id === 'verdeling' ? 'winkel' : TABS.some(([t]) => t === id) ? id : 'lijst';
 }
 window.addEventListener('hashchange', () => { route(); render(true); window.scrollTo(0, 0); });
 document.addEventListener('focusout', () => { if (dirty) setTimeout(() => { if (dirty && !isTyping()) render(); }, 80); });

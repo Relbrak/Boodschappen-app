@@ -162,7 +162,7 @@ Phone-first PWA, built for one-handed use in a shop.
 
 - `public/calc.js`: all savings/split logic (pure functions, money in integer cents). Tests: `npm test` (`test/calc.test.js`).
 - `public/sync.js`: local copy in localStorage plus a write queue that is replayed when online; polls `/api/version` and pulls `/api/state` only when it changed. Last write wins.
-- `public/app.js`, `style.css`, `sw.js`: Dutch UI (Lijst, Prijzen, Verdeling, Winkel, Besparing), service worker for offline.
+- `public/app.js`, `style.css`, `sw.js`: Dutch UI (Lijst, Recepten, Winkel, Prijzen, Besparing; the store split lives inside Winkel), service worker for offline.
 - `src/worker.js`: API + passcode login (secret `PASSCODE`, signed cookie, rate limit, `X-BD` header required on writes).
 - `migrations/`: D1 schema and the 21 indicative Lidl items (never counted as savings).
 - Local dev: `wrangler dev --local` with a `.dev.vars` file holding a test `PASSCODE` (gitignored).
