@@ -174,3 +174,8 @@ Phone-first PWA, built for one-handed use in a shop.
 - Tick recipes for the week, then "Zet op lijst" merges the amounts per product into the open list and clears the ticks.
 - Recipe cost is an estimate: cheapest confirmed price, pro rata for the amount used. Ingredients without price or pack size are listed as missing.
 - Migration `0003_recipes.sql` (tables `recipes`, `recipe_ingredients`; columns `items.pack_size`, `items.pack_unit`, `list_items.need_text`).
+
+## Pack name and price research (Dec 2026)
+
+- `items.pack_name` (migration `0004_pack_name.sql`): what one pack is called ("tros", "zak"). Display only: the list shows "2 tros bananen". Combine with pack size (for example 5 stuk) so recipes ("3 stuk banaan") convert to packs.
+- **Price lookup research (verified by hand, small sample):** dirk.nl product and category pages show clear prices and are found by web search. ah.nl product pages are also readable via search, but a fetched page showed the price in fragments and two ah.nl sources disagreed for "AH Bananen tros" (1,19 vs 1,39), so AH prices read this way stay **indicative** until a receipt confirms them. The session can only open pages that a search result surfaced; it cannot build its own search URLs. Not verified: fetching from a GitHub Actions runner, store terms of use for automated reading, regional price differences.

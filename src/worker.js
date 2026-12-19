@@ -22,6 +22,7 @@ const TABLES = {
     name: { t: 'text', min: 1, max: 120 },
     pack_size: { t: 'num', min: 0.001, max: 1_000_000, null: true },
     pack_unit: { t: 'enum', v: UNITS, null: true },
+    pack_name: { t: 'text', min: 1, max: 20, null: true },
     created_at: createdAt,
   },
   prices: {

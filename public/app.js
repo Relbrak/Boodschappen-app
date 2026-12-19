@@ -56,6 +56,13 @@ function toast(msg, action) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), action ? 7000 : 3500);
 }
 
+/** "2 tros bananen" when the product has a pack name, else "2× kipfilet" / "kipfilet". */
+function lineLabel(l) {
+  const item = st().items.find((i) => i.id === l.item_id);
+  if (item && item.pack_name) return `${l.qty} ${item.pack_name} ${l.name}`;
+  return `${l.qty > 1 ? `${l.qty}× ` : ''}${l.name}`;
+}
+
 const field = (label, input, cls = '') => h('label', { class: `field ${cls}` }, h('span', { text: label }), input);
 
 const dateNl = (iso) => {
@@ -274,6 +281,7 @@ function screenList() {
     return h('li', { class: 'row' },
       h('div', { class: 'grow' },
         h('span', { class: 'name', text: item.name }),
+        item.pack_name ? h('span', { class: 'chip', text: `per ${item.pack_name}` }) : null,
         li.need_text ? h('div', { class: 'hint', text: `Nodig: ${li.need_text}` }) : null,
         !hasAnyConfirmedPrice(item.id) ? h('a', { href: '#/prijzen', class: 'chip warn', text: 'prijs ontbreekt', onClick: () => { ui.filter = item.name; ui.open.add(item.id); } }) : null),
       h('div', { class: 'stepper' },
@@ -504,11 +512,18 @@ function packBlock(item) {
   };
   size.addEventListener('change', save);
   unit.addEventListener('change', () => { if (size.value.trim()) save(); });
+  const pname = h('input', {
+    id: `packn-${item.id}`, type: 'text', list: 'pack-names', autocomplete: 'off', placeholder: 'bijv. tros, zak, fles', value: item.pack_name || '',
+    'aria-label': `Hoe heet een verpakking ${item.name}`,
+    onChange: (e) => { const v = e.target.value.trim().slice(0, 20); S.patch('items', item.id, { pack_name: v || null }); },
+  });
   return h('div', { class: 'store-block pack' },
-    h('p', { class: 'hint', text: 'Hoeveel zit er in één verpakking? Nodig om receptmengsels om te rekenen naar verpakkingen.' }),
+    h('p', { class: 'hint', text: 'Hoeveel zit er in één verpakking? Voor bananen bijvoorbeeld: 5 stuk, naam "tros". Nodig om recepten om te rekenen naar verpakkingen.' }),
     h('div', { class: 'offer-row' },
       h('label', { class: 'field' }, h('span', { text: 'Inhoud verpakking' }), size),
-      h('label', { class: 'field' }, h('span', { text: 'Eenheid' }), unit)));
+      h('label', { class: 'field' }, h('span', { text: 'Eenheid' }), unit)),
+    h('label', { class: 'field' }, h('span', { text: 'Hoe heet één verpakking? (alleen voor de weergave)' }), pname),
+    h('datalist', { id: 'pack-names' }, ['tros', 'zak', 'pak', 'fles', 'pot', 'doos', 'blik'].map((n) => h('option', { value: n }))));
 }
 
 function priceBlock(item, store) {
@@ -564,7 +579,7 @@ function storeOrder(plan) {
 function planLine(l, withHints = true) {
   return h('li', { class: 'row' },
     h('div', { class: 'grow' },
-      h('span', { class: 'name', text: `${l.qty > 1 ? `${l.qty}× ` : ''}${l.name}` }),
+      h('span', { class: 'name', text: lineLabel(l) }),
       l.kind === 'offer' ? h('span', { class: 'chip offer', text: l.validTo ? `aanbieding t/m ${dateNl(l.validTo)}` : 'aanbieding' }) : null,
       withHints && l.hints && l.hints.length
         ? h('div', { class: 'hint', text: `Onbevestigd mogelijk goedkoper: ${l.hints.map((x) => `${x.store} ${formatEuro(x.price)}`).join(', ')}` }) : null),
@@ -666,7 +681,7 @@ function screenShop() {
       onClick: () => { S.patch('list_items', l.line_id, { checked: l.checked ? 0 : 1 }); render(true); },
     }, h('span', { class: 'box', text: l.checked ? '✓' : '' })),
     h('div', { class: 'grow' },
-      h('span', { class: 'name', text: `${l.qty > 1 ? `${l.qty}× ` : ''}${l.name}` }),
+      h('span', { class: 'name', text: lineLabel(l) }),
       l.kind === 'offer' ? h('span', { class: 'chip offer', text: l.validTo ? `aanbieding t/m ${dateNl(l.validTo)}` : 'aanbieding' }) : null),
     l.status === 'ok' ? h('span', { class: 'amount', text: formatEuro(l.totalCents) }) : null))));
 
