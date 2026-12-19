@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "boodschappen",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "df993d4a-02f4-45dd-934f-ff856948f34d",
       "migrations_dir": "migrations"
     }
   ]
